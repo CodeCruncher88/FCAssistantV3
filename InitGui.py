@@ -4,6 +4,8 @@ Registers the global 'FCAssistantV3_Open' command plus a PERMANENT
 'AI Assistant v3' menu and toolbar on the main window (plain Qt, visible
 in every workbench). The addon intentionally does NOT register a
 workbench, so nothing is added to the workbench selector dropdown.
+The QAction carries Ctrl+Shift+B with ApplicationShortcut context, so
+the shortcut works from any workbench too.
 
 The command opens/focuses the detachable assistant panel (verified-facts
 blueprint rendering, float/re-dock with persistence).
@@ -85,10 +87,17 @@ class _OpenAssistantV3Command:
         return True
 
 
-def _install_global_menu_and_toolbar(_Gui=Gui, _QtWidgets=QtWidgets):
+def _install_global_menu_and_toolbar(_Gui=Gui, _QtWidgets=QtWidgets,
+                                     _QtCore=QtCore):
     """Add a permanent 'AI Assistant v3' menu + toolbar to the main
     window so the panel is reachable from any workbench (and the
-    workbench selector stays clean)."""
+    workbench selector stays clean).
+
+    ALL module-level names enter via default args: under FreeCAD's
+    exec() of InitGui.py, bare global lookups from a function body can
+    raise NameError (this exact bug — a bare `QtCore` here — silently
+    killed the menu/toolbar install on 2026-12-01 while the command,
+    registered earlier at module level, kept working)."""
     mw = _Gui.getMainWindow()
     if mw is None:
         return
@@ -99,7 +108,7 @@ def _install_global_menu_and_toolbar(_Gui=Gui, _QtWidgets=QtWidgets):
     action.setToolTip("Open the FreeCAD AI Assistant v3 panel "
                       "(detachable, verified-facts view)")
     action.setShortcut("Ctrl+Shift+B")
-    action.setShortcutContext(QtCore.Qt.ApplicationShortcut)
+    action.setShortcutContext(_QtCore.Qt.ApplicationShortcut)
     action.triggered.connect(
         lambda *args, g=_Gui: g.runCommand("FCAssistantV3_Open"))
     menu = mw.menuBar().addMenu("AI Assistant v3")
