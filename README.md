@@ -49,16 +49,10 @@ from `openrouter_key.env` (or the `OPENROUTER_API_KEY` env var).
 
 ### A. FreeCAD Addon Manager (recommended)
 
-This is a **private** repository, so git must have credentials for it on
-your machine (e.g. `git config --global credential.helper store` after one
-authenticated clone, or a GitHub credential manager).
-
-> **Known cosmetic quirk (private repos):** the Addon Manager's details
-> pane fetches `README.md` over plain HTTPS *without* git credentials, so
-> it shows a harmless
-> `Failed to download data from …/raw/main/README.md … 404` message.
-> Install and Update use git (with your stored credentials) and work
-> normally.
+This is a **public** repository — no credentials or tokens are needed to
+install or update. (It was private before 2026-12-01; private repos made
+the Addon Manager's unauthenticated HTTP fetches — README preview and the
+update zip download — fail with 404, so it was made public.)
 
 1. In FreeCAD: **Edit → Preferences → Addon Manager**.
 2. Under **Custom repositories**, add:

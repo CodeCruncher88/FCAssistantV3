@@ -29,7 +29,7 @@ import os
 import sys
 
 import FreeCADGui as Gui
-from PySide6 import QtCore, QtWidgets
+from PySide6 import QtCore, QtGui, QtWidgets
 
 try:
     _ADDON_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -88,22 +88,22 @@ class _OpenAssistantV3Command:
 
 
 def _install_global_menu_and_toolbar(_Gui=Gui, _QtWidgets=QtWidgets,
-                                     _QtCore=QtCore):
+                                     _QtCore=QtCore, _QtGui=QtGui):
     """Add a permanent 'AI Assistant v3' menu + toolbar to the main
     window so the panel is reachable from any workbench (and the
     workbench selector stays clean).
 
     ALL module-level names enter via default args: under FreeCAD's
     exec() of InitGui.py, bare global lookups from a function body can
-    raise NameError (this exact bug — a bare `QtCore` here — silently
-    killed the menu/toolbar install on 2026-12-01 while the command,
-    registered earlier at module level, kept working)."""
+    raise NameError. NOTE: in Qt6/PySide6 QAction lives in QtGui, NOT
+    QtWidgets (a QtWidgets.QAction AttributeError killed this function
+    on 2026-12-01 while the command, registered earlier, kept working)."""
     mw = _Gui.getMainWindow()
     if mw is None:
         return
-    if mw.findChild(_QtWidgets.QAction, "FCAssistantV3_Action"):
+    if mw.findChild(_QtGui.QAction, "FCAssistantV3_Action"):
         return  # already installed (InitGui re-exec)
-    action = _QtWidgets.QAction("AI Assistant v3", mw)
+    action = _QtGui.QAction("AI Assistant v3", mw)
     action.setObjectName("FCAssistantV3_Action")
     action.setToolTip("Open the FreeCAD AI Assistant v3 panel "
                       "(detachable, verified-facts view)")
