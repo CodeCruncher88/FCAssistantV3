@@ -90,36 +90,82 @@ class _OpenAssistantV3Command:
     def IsActive(self):
         return True
 
+    _menu = None      # class-level refs so removed widgets can be
+    _toolbar = None   # detected (RuntimeError) and re-created
+    _watching = False
+
+    @classmethod
+    def _alive(cls, widget):
+        if widget is None:
+            return None
+        try:
+            widget.objectName()  # RuntimeError if C++ object deleted
+            return widget
+        except RuntimeError:
+            return None
+
     @classmethod
     def install_menu(cls):
-        """Install the permanent menu + toolbar + shortcut.
+        """Install (and keep installed) the permanent menu + toolbar +
+        shortcut.
 
-        Deferred-retry: at InitGui-exec time the main window may not
-        exist yet — re-check every 500 ms until it does. All imports are
-        local to the method (exec-globals-proof)."""
+        Two startup realities handled here:
+        - Deferred-retry: at InitGui-exec time the main window may not
+          exist yet — re-check every 500 ms until it does.
+        - Watchdog: FreeCAD rebuilds the menu bar on workbench switches
+          and DROPS foreign QMenus (observed 2026-12-01: toolbar and
+          shortcut survived, menu vanished) — so a 2 s watch re-adds the
+          menu whenever it falls off the bar.
+        All imports are local (exec-globals-proof)."""
         import FreeCADGui as _Gui
         from PySide6 import QtCore as _QtCore
         from PySide6 import QtGui as _QtGui
+        from PySide6 import QtWidgets as _QtW
         mw = _Gui.getMainWindow()
         if mw is None:
             _QtCore.QTimer.singleShot(500, cls.install_menu)
             return
-        if mw.findChild(_QtGui.QAction, "FCAssistantV3_Action"):
-            return  # already installed (InitGui re-exec)
-        action = _QtGui.QAction("AI Assistant v3", mw)
-        action.setObjectName("FCAssistantV3_Action")
-        action.setToolTip("Open the FreeCAD AI Assistant v3 panel "
-                          "(detachable, verified-facts view)")
-        action.setShortcut("Ctrl+Shift+B")
-        action.setShortcutContext(_QtCore.Qt.ApplicationShortcut)
-        action.triggered.connect(
-            lambda *args, g=_Gui: g.runCommand("FCAssistantV3_Open"))
-        menu = mw.menuBar().addMenu("AI Assistant v3")
-        menu.setObjectName("FCAssistantV3Menu")
-        menu.addAction(action)
-        toolbar = mw.addToolBar("AI Assistant v3")
-        toolbar.setObjectName("FCAssistantV3Toolbar")
-        toolbar.addAction(action)
+        act = mw.findChild(_QtGui.QAction, "FCAssistantV3_Action")
+        if act is None:
+            act = _QtGui.QAction("AI Assistant v3", mw)
+            act.setObjectName("FCAssistantV3_Action")
+            act.setToolTip("Open the FreeCAD AI Assistant v3 panel "
+                           "(detachable, verified-facts view)")
+            act.setShortcut("Ctrl+Shift+B")
+            act.setShortcutContext(_QtCore.Qt.ApplicationShortcut)
+            act.triggered.connect(
+                lambda *args, g=_Gui: g.runCommand("FCAssistantV3_Open"))
+        mb = mw.menuBar()
+        menu = cls._alive(cls._menu)
+        if menu is None:
+            menu = _QtW.QMenu("AI Assistant v3", mw)
+            menu.setObjectName("FCAssistantV3Menu")
+            cls._menu = menu
+        if menu.menuAction() not in mb.actions():
+            mb.addMenu(menu)  # (re-)append after FreeCAD menu rebuilds
+        if act not in menu.actions():
+            menu.addAction(act)
+        toolbar = cls._alive(cls._toolbar)
+        if toolbar is None:
+            toolbar = mw.addToolBar("AI Assistant v3")
+            toolbar.setObjectName("FCAssistantV3Toolbar")
+            cls._toolbar = toolbar
+        if act not in toolbar.actions():
+            toolbar.addAction(act)
+        if not cls._watching:
+            cls._watching = True
+            cls._schedule_watch()
+
+    @classmethod
+    def _schedule_watch(cls):
+        from PySide6 import QtCore as _QtCore
+        _QtCore.QTimer.singleShot(2000, cls._watch_tick)
+
+    @classmethod
+    def _watch_tick(cls):
+        cls.install_menu()
+        if cls._watching:
+            cls._schedule_watch()
 
 
 Gui.addCommand("FCAssistantV3_Open", _OpenAssistantV3Command())

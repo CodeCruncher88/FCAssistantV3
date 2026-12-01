@@ -2,7 +2,7 @@
 <package format="1" xmlns="https://wiki.freecad.org/Package_Metadata">
   <name>FCAssistantV3</name>
   <description>Source-grounded, state-aware AI copilot for FreeCAD 1.1.1. Detachable chat dock (float/re-dock with persistence), 5 modes, RAG citations with inline manual images, verified-facts blueprint block (command icon, exact menu path, toolbar, tooltip), guarded code execution, conversation branching, vision attachments. Requires the fc-assistant bridge server on 127.0.0.1:8741.</description>
-  <version>1.0.5</version>
+  <version>1.0.6</version>
   <date>2026-12-01</date>
   <maintainer email="CodeCruncher88@users.noreply.github.com">CodeCruncher88</maintainer>
   <license file="LICENSE">MIT</license>
