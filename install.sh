@@ -3,15 +3,15 @@
 #
 # FreeCAD 1.1.x only scans the VERSIONED user Mod dir
 #   ~/.local/share/FreeCAD/v1-1/Mod/
-# (the legacy ~/.local/share/FreeCAD/Mod/ is ignored by 1.1.x — discovered
-# during E2E verification 2026-11-30). This script installs real files into
-# the versioned dir when it exists (highest v*-* dir wins), falling back to
-# the legacy dir otherwise. It is idempotent: re-running overwrites the
-# FCAssistantV3 files in place, and a stale symlink at the destination
-# (e.g. from the E2E manual-symlink workaround) is replaced with real files.
+# (the legacy ~/.local/share/FreeCAD/Mod/ is ignored by 1.1.x). This
+# script installs real files into the highest versioned dir when one
+# exists, falling back to the legacy dir otherwise. It is idempotent:
+# re-running replaces the FCAssistantV3 folder completely (a clean
+# install, so removed/renamed files — e.g. the old panel/ package, now
+# panel_v3/ — never linger as stale copies).
 #
-# NOTE: this only touches the FCAssistantV3 Mod dir; the original
-# FCAssistant install is left untouched.
+# NOTE: this only touches the FCAssistantV3 Mod dir; the FCAssistant (V1)
+# and FCAssistantV2 installs are left untouched.
 set -euo pipefail
 
 SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -31,19 +31,22 @@ else
 fi
 DEST="${MOD_BASE}/FCAssistantV3"
 
-# Replace a stale symlink (E2E workaround) with a real directory.
-if [[ -L "${DEST}" ]]; then
-    rm -f "${DEST}"
-fi
+# Safety: never rm anything but an FCAssistantV3 folder.
+case "${DEST}" in
+    */FCAssistantV3) ;;
+    *) echo "Refusing unexpected DEST: ${DEST}" >&2; exit 1 ;;
+esac
 
-mkdir -p "${DEST}"
+# Clean install (also replaces a stale symlink from old workarounds).
+rm -rf "${DEST}"
+mkdir -p "${DEST}/panel_v3"
 cp -f "${SRC}/InitGui.py" "${DEST}/"
 cp -f "${SRC}/state_collector.py" "${DEST}/"
 cp -f "${SRC}/executor.py" "${DEST}/"
-mkdir -p "${DEST}/panel"
-cp -f "${SRC}/panel/__init__.py" "${DEST}/panel/"
-cp -f "${SRC}/panel/bridge_client.py" "${DEST}/panel/"
-cp -f "${SRC}/panel/AssistantPanel.py" "${DEST}/panel/"
+cp -f "${SRC}/package.xml" "${DEST}/"
+cp -f "${SRC}/panel_v3/__init__.py" "${DEST}/panel_v3/"
+cp -f "${SRC}/panel_v3/bridge_client.py" "${DEST}/panel_v3/"
+cp -f "${SRC}/panel_v3/AssistantPanel.py" "${DEST}/panel_v3/"
 
 echo "Installed FCAssistantV3 addon -> ${DEST} (real files)"
 ls -R "${DEST}"

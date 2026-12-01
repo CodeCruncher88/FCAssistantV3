@@ -8,10 +8,9 @@
   <license file="LICENSE">MIT</license>
   <url type="website" branch="main">https://github.com/CodeCruncher88/FCAssistantV3</url>
   <content>
-    <workbench>
-      <classname>AIAssistantV3Workbench</classname>
+    <other>
       <subdirectory>./</subdirectory>
-    </workbench>
+    </other>
   </content>
   <freecadmin>1.1.0</freecadmin>
 </package>

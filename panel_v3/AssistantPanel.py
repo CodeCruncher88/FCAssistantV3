@@ -51,13 +51,31 @@ except ImportError:
     Gui = None
     _HAS_GUI = False
 
-import sys
+import importlib.util  # noqa: E402
+import sys  # noqa: E402
+
 _ADDON_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if _ADDON_ROOT not in sys.path:
     sys.path.insert(0, _ADDON_ROOT)
 
-import executor  # noqa: E402
-import state_collector  # noqa: E402
+
+def _load_sibling(mod_name, filename):
+    """Load a sibling module BY FILE under a unique sys.modules name.
+
+    FCAssistant V1/V2/V3 all ship same-named top-level modules
+    (executor, state_collector); a plain `import executor` here would
+    silently return whichever addon's copy is already in sys.modules."""
+    path = os.path.join(_ADDON_ROOT, filename)
+    spec = importlib.util.spec_from_file_location(mod_name, path)
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[mod_name] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+executor = _load_sibling("fcassistant_v3_executor", "executor.py")
+state_collector = _load_sibling(
+    "fcassistant_v3_state_collector", "state_collector.py")
 
 MODES = ("ask", "guide", "plan", "build", "tutorial")
 MAX_IMAGE_WIDTH = 420

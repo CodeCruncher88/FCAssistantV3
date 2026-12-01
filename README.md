@@ -1,9 +1,12 @@
 # FCAssistantV3 — AI copilot for FreeCAD 1.1.1
 
-A source-grounded, state-aware AI assistant that runs **inside** FreeCAD as a
-workbench with a **detachable** chat dock. Successor to FCAssistant (V1) and
-FCAssistantV2 — all three can be installed side by side (distinct workbench,
-command, and dock names).
+A source-grounded, state-aware AI assistant that runs **inside** FreeCAD with
+a **detachable** chat dock. It adds a permanent **AI Assistant v3** menu,
+toolbar button and **Ctrl+Shift+B** shortcut that work from *any* workbench —
+it deliberately does **not** register a workbench, so the workbench selector
+stays clean. Successor to FCAssistant (V1) and FCAssistantV2 (its panel loads
+from the uniquely-named `panel_v3` package, so it can never accidentally open
+the V1/V2 interface — V1/V2 both use the colliding package name `panel`).
 
 ## Features
 
@@ -56,8 +59,8 @@ authenticated clone, or a GitHub credential manager).
    - Branch: `main`
 3. Open **Tools → Addon Manager**, refresh the cache, find **FCAssistantV3**,
    click **Install**, and restart FreeCAD.
-4. Select the **AIAssistantV3** workbench (workbench switcher, menu
-   *AI Assistant v3*, or **Ctrl+Shift+B**).
+4. Open the panel via the **AI Assistant v3** menu (top menu bar), the
+   toolbar button, or **Ctrl+Shift+B** — from any workbench.
 
 ### B. Manual (offline / development)
 
@@ -71,8 +74,8 @@ and only touches the `FCAssistantV3` folder.
 
 ## Usage
 
-- Open the panel: workbench menu **AI Assistant v3**, toolbar button, or
-  **Ctrl+Shift+B**.
+- Open the panel: **AI Assistant v3** menu (always in the menu bar), toolbar
+  button, or **Ctrl+Shift+B**.
 - **Detach**: click the Detach button in the panel header; **Re-dock** to
   return. Position/size are remembered.
 - Health indicator (top-left) shows bridge status; red = start the bridge.
@@ -81,9 +84,9 @@ and only touches the `FCAssistantV3` folder.
 
 | Path | Purpose |
 |---|---|
-| `InitGui.py` | Workbench registration (`AIAssistantV3Workbench`), `FCAssistantV3_Open` command |
-| `panel/AssistantPanel.py` | Detachable chat dock (all UI) |
-| `panel/bridge_client.py` | HTTP client for the bridge protocol |
+| `InitGui.py` | Global `FCAssistantV3_Open` command + permanent menu/toolbar (no workbench) |
+| `panel_v3/AssistantPanel.py` | Detachable chat dock (all UI) |
+| `panel_v3/bridge_client.py` | HTTP client for the bridge protocol |
 | `state_collector.py` | Live FreeCAD state + viewport screenshot capture |
 | `executor.py` | Guarded in-FreeCAD code execution (build mode) |
 | `install.sh` | Manual Mod-dir installer |
