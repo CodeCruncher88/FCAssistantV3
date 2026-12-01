@@ -53,6 +53,13 @@ This is a **private** repository, so git must have credentials for it on
 your machine (e.g. `git config --global credential.helper store` after one
 authenticated clone, or a GitHub credential manager).
 
+> **Known cosmetic quirk (private repos):** the Addon Manager's details
+> pane fetches `README.md` over plain HTTPS *without* git credentials, so
+> it shows a harmless
+> `Failed to download data from …/raw/main/README.md … 404` message.
+> Install and Update use git (with your stored credentials) and work
+> normally.
+
 1. In FreeCAD: **Edit → Preferences → Addon Manager**.
 2. Under **Custom repositories**, add:
    - Repository URL: `https://github.com/CodeCruncher88/FCAssistantV3`
