@@ -17,10 +17,15 @@ Design notes:
   'from panel.AssistantPanel import ...' in V3 silently instantiated the
   V2 panel (observed 2026-12-01: clicking "AI Assistant v3" opened the
   V2 interface). Unique package name = no collision.
-- Every name needed at command-trigger time is bound via default args or
-  imported inside the function body. FreeCAD 1.1.1 exec()s Mod InitGui
-  files in a way that can drop module-level names from the globals that
-  methods resolve later; attribute/default-arg lookups are immune.
+- Everything needed at call time is imported INSIDE the methods or kept
+  in class attributes. FreeCAD 1.1.1 exec()s Mod InitGui files in a way
+  that can drop module-level names from the globals that function bodies
+  resolve later; attribute/default-arg lookups and local imports are
+  immune. (Two real casualties of exec-time quirks on 2026-12-01: a bare
+  QtCore global, and QtWidgets.QAction — QAction lives in QtGui in Qt6.)
+- The menu/toolbar install RETRIES on a QTimer: at InitGui-exec time
+  Gui.getMainWindow() can still return None (the main window is not up
+  yet), which silently skipped the install in v1.0.2/1.0.3.
 - This file is only imported by FreeCAD when the GUI is up; headless
   console runs never load it.
 """
@@ -29,7 +34,6 @@ import os
 import sys
 
 import FreeCADGui as Gui
-from PySide6 import QtCore, QtGui, QtWidgets
 
 try:
     _ADDON_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -44,11 +48,11 @@ if _ADDON_DIR not in sys.path:
 
 
 class _OpenAssistantV3Command:
-    """Opens (or focuses) the AI Assistant v3 dock widget.
+    """Opens (or focuses) the AI Assistant v3 dock widget, and installs
+    the permanent menu/toolbar (classmethod, retry-deferred).
 
-    The dock reference is a CLASS attribute accessed via type(self) —
-    never a module global (see file docstring for the exec-globals
-    quirk).
+    The dock reference is a CLASS attribute accessed via cls — never a
+    module global (see file docstring for the exec-globals quirk).
     """
 
     _dock = None  # class-level singleton panel
@@ -86,38 +90,37 @@ class _OpenAssistantV3Command:
     def IsActive(self):
         return True
 
+    @classmethod
+    def install_menu(cls):
+        """Install the permanent menu + toolbar + shortcut.
 
-def _install_global_menu_and_toolbar(_Gui=Gui, _QtWidgets=QtWidgets,
-                                     _QtCore=QtCore, _QtGui=QtGui):
-    """Add a permanent 'AI Assistant v3' menu + toolbar to the main
-    window so the panel is reachable from any workbench (and the
-    workbench selector stays clean).
-
-    ALL module-level names enter via default args: under FreeCAD's
-    exec() of InitGui.py, bare global lookups from a function body can
-    raise NameError. NOTE: in Qt6/PySide6 QAction lives in QtGui, NOT
-    QtWidgets (a QtWidgets.QAction AttributeError killed this function
-    on 2026-12-01 while the command, registered earlier, kept working)."""
-    mw = _Gui.getMainWindow()
-    if mw is None:
-        return
-    if mw.findChild(_QtGui.QAction, "FCAssistantV3_Action"):
-        return  # already installed (InitGui re-exec)
-    action = _QtGui.QAction("AI Assistant v3", mw)
-    action.setObjectName("FCAssistantV3_Action")
-    action.setToolTip("Open the FreeCAD AI Assistant v3 panel "
-                      "(detachable, verified-facts view)")
-    action.setShortcut("Ctrl+Shift+B")
-    action.setShortcutContext(_QtCore.Qt.ApplicationShortcut)
-    action.triggered.connect(
-        lambda *args, g=_Gui: g.runCommand("FCAssistantV3_Open"))
-    menu = mw.menuBar().addMenu("AI Assistant v3")
-    menu.setObjectName("FCAssistantV3Menu")
-    menu.addAction(action)
-    toolbar = mw.addToolBar("AI Assistant v3")
-    toolbar.setObjectName("FCAssistantV3Toolbar")
-    toolbar.addAction(action)
+        Deferred-retry: at InitGui-exec time the main window may not
+        exist yet — re-check every 500 ms until it does. All imports are
+        local to the method (exec-globals-proof)."""
+        import FreeCADGui as _Gui
+        from PySide6 import QtCore as _QtCore
+        from PySide6 import QtGui as _QtGui
+        mw = _Gui.getMainWindow()
+        if mw is None:
+            _QtCore.QTimer.singleShot(500, cls.install_menu)
+            return
+        if mw.findChild(_QtGui.QAction, "FCAssistantV3_Action"):
+            return  # already installed (InitGui re-exec)
+        action = _QtGui.QAction("AI Assistant v3", mw)
+        action.setObjectName("FCAssistantV3_Action")
+        action.setToolTip("Open the FreeCAD AI Assistant v3 panel "
+                          "(detachable, verified-facts view)")
+        action.setShortcut("Ctrl+Shift+B")
+        action.setShortcutContext(_QtCore.Qt.ApplicationShortcut)
+        action.triggered.connect(
+            lambda *args, g=_Gui: g.runCommand("FCAssistantV3_Open"))
+        menu = mw.menuBar().addMenu("AI Assistant v3")
+        menu.setObjectName("FCAssistantV3Menu")
+        menu.addAction(action)
+        toolbar = mw.addToolBar("AI Assistant v3")
+        toolbar.setObjectName("FCAssistantV3Toolbar")
+        toolbar.addAction(action)
 
 
 Gui.addCommand("FCAssistantV3_Open", _OpenAssistantV3Command())
-_install_global_menu_and_toolbar()
+_OpenAssistantV3Command.install_menu()
